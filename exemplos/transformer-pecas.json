@@ -1,0 +1,246 @@
+{
+ "blocks": [
+  {
+   "id": "d",
+   "type": "dados_texto",
+   "params": {
+    "contexto": 64
+   },
+   "x": 30,
+   "y": 40
+  },
+  {
+   "id": "e",
+   "type": "embedding",
+   "params": {
+    "dim": 96
+   },
+   "x": 235,
+   "y": 40
+  },
+  {
+   "id": "p",
+   "type": "posicional",
+   "params": {},
+   "x": 440,
+   "y": 40
+  },
+  {
+   "id": "n1",
+   "type": "layernorm",
+   "params": {},
+   "x": 645,
+   "y": 40
+  },
+  {
+   "id": "a",
+   "type": "atencao",
+   "params": {
+    "cabecas": 4
+   },
+   "x": 850,
+   "y": 40
+  },
+  {
+   "id": "s1",
+   "type": "somar",
+   "params": {},
+   "x": 850,
+   "y": 210
+  },
+  {
+   "id": "n2",
+   "type": "layernorm",
+   "params": {},
+   "x": 645,
+   "y": 210
+  },
+  {
+   "id": "l1",
+   "type": "linear",
+   "params": {
+    "saida": 384
+   },
+   "x": 440,
+   "y": 210
+  },
+  {
+   "id": "g",
+   "type": "ativacao",
+   "params": {
+    "funcao": "gelu"
+   },
+   "x": 235,
+   "y": 210
+  },
+  {
+   "id": "l2",
+   "type": "linear",
+   "params": {
+    "saida": 96
+   },
+   "x": 30,
+   "y": 210
+  },
+  {
+   "id": "s2",
+   "type": "somar",
+   "params": {},
+   "x": 30,
+   "y": 380
+  },
+  {
+   "id": "n3",
+   "type": "layernorm",
+   "params": {},
+   "x": 235,
+   "y": 380
+  },
+  {
+   "id": "o",
+   "type": "linear",
+   "params": {
+    "saida": 0
+   },
+   "x": 440,
+   "y": 380
+  },
+  {
+   "id": "treino",
+   "type": "treino",
+   "params": {
+    "passos": 1500,
+    "lote": 32,
+    "lr": 0.003
+   },
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "quant",
+   "type": "quantizar",
+   "params": {
+    "bits": "8"
+   },
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "aval",
+   "type": "avaliar",
+   "params": {},
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "teste",
+   "type": "testar",
+   "params": {
+    "entrada": "O "
+   },
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "links": [
+  {
+   "from": "d",
+   "to": "e",
+   "port": 0
+  },
+  {
+   "from": "e",
+   "to": "p",
+   "port": 0
+  },
+  {
+   "from": "p",
+   "to": "n1",
+   "port": 0
+  },
+  {
+   "from": "n1",
+   "to": "a",
+   "port": 0
+  },
+  {
+   "from": "p",
+   "to": "s1",
+   "port": 0
+  },
+  {
+   "from": "a",
+   "to": "s1",
+   "port": 1
+  },
+  {
+   "from": "s1",
+   "to": "n2",
+   "port": 0
+  },
+  {
+   "from": "n2",
+   "to": "l1",
+   "port": 0
+  },
+  {
+   "from": "l1",
+   "to": "g",
+   "port": 0
+  },
+  {
+   "from": "g",
+   "to": "l2",
+   "port": 0
+  },
+  {
+   "from": "s1",
+   "to": "s2",
+   "port": 0
+  },
+  {
+   "from": "l2",
+   "to": "s2",
+   "port": 1
+  },
+  {
+   "from": "s2",
+   "to": "n3",
+   "port": 0
+  },
+  {
+   "from": "n3",
+   "to": "o",
+   "port": 0
+  },
+  {
+   "from": "o",
+   "to": "treino",
+   "port": 0
+  },
+  {
+   "from": "treino",
+   "to": "quant",
+   "port": 0,
+   "out": 0
+  },
+  {
+   "from": "treino",
+   "to": "aval",
+   "port": 0,
+   "out": 0
+  },
+  {
+   "from": "quant",
+   "to": "aval",
+   "port": 1,
+   "out": 0
+  },
+  {
+   "from": "quant",
+   "to": "teste",
+   "port": 0,
+   "out": 0
+  }
+ ]
+}

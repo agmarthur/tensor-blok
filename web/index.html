@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tensor Blok</title>
+<style>
+:root{--bg:#0a0f1c;--panel:#121a2e;--line:#243152;--txt:#e6ebf5;--dim:#8d99b5;--acc:#ff9a3d;--bad:#ff5d6c;--ok:#4fd18b;--ten:#6fa8ff;--num:#ffd34d;--mod:#4fd18b;--rep:#f08ad0}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-color:#33436b transparent;scrollbar-width:thin}
+body{font:13px system-ui,sans-serif;background:var(--bg);color:var(--txt);height:100vh;display:grid;grid-template:auto minmax(0,1fr) 230px/180px minmax(0,1fr) 230px;overflow:hidden}
+header{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);white-space:nowrap;min-width:0}
+header b{font-size:16px;margin-right:4px}header b i{color:var(--acc);font-style:normal}
+#gpu{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:11px;text-align:right}
+button,select,input,textarea{font:inherit;color:var(--txt);background:#1a2440;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--acc);color:#1a1005;border-color:var(--acc);font-weight:600}
+button.on{border-color:var(--acc);color:var(--acc)}
+#palette,#props{background:var(--panel);overflow:auto;padding:10px}
+#palette{border-right:1px solid var(--line)}#props{border-left:1px solid var(--line)}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:12px 0 6px}h3:first-child{margin-top:0}
+.item{display:block;width:100%;text-align:left;margin-bottom:4px;border-left:4px solid var(--c)}
+#view{position:relative;min-width:0;min-height:0}
+#scroll{position:absolute;inset:0;overflow:auto;background:radial-gradient(#1c2745 1px,transparent 1px) 0 0/22px 22px;cursor:grab}
+#canvas{position:relative;width:4000px;height:2600px;transform-origin:0 0}
+#tools{position:absolute;right:14px;bottom:14px;display:flex;gap:4px}
+svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+path{fill:none;stroke:var(--ten);stroke-width:2.5;opacity:.75}path.num{stroke:var(--num)}path.mod{stroke:var(--mod)}path.rep{stroke:var(--rep)}
+path.hit{stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer;opacity:1}
+path.hit:hover+path{stroke:var(--bad);opacity:1}
+.blk{position:absolute;width:220px;background:#172140;border:1px solid var(--line);border-radius:9px;cursor:grab;user-select:none;box-shadow:0 4px 14px #0006;padding-bottom:6px}
+.blk.sel{outline:2px solid var(--acc)}.blk.err{outline:2px solid var(--bad)}
+.blk .t{height:28px;line-height:27px;padding:0 10px;font-weight:600;background:color-mix(in srgb,var(--c) 28%,#172140);border-radius:8px 8px 0 0;border-top:3px solid var(--c);overflow:hidden}
+.blk .t small{float:right;font-weight:400;color:var(--dim)}
+.r{position:relative;height:25px;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px}
+.r .o{margin-left:auto;text-align:right;color:var(--txt);white-space:nowrap}
+.r .o em{font:11px ui-monospace,monospace;color:var(--ok)}
+.r label{color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r input,.r select{width:92px;height:21px;padding:0 5px;font-size:12px;border-radius:4px}
+.r input.wide{width:128px}.r input.bad{border-color:var(--bad)}.r .wired{width:92px;color:var(--num);font-size:11px;text-align:center}
+.port{position:absolute;top:5px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--ten);cursor:crosshair;z-index:1}
+.port.num{border-color:var(--num);width:13px;height:13px;top:6px}
+.port.in{left:-8px}.port.out{right:-8px}.port.full{background:currentColor;background:var(--ten)}.port.num.full{background:var(--num)}
+.port.mod{border-color:var(--mod)}.port.rep{border-color:var(--rep)}.port.mod.full{background:var(--mod)}.port.rep.full{background:var(--rep)}
+.port:hover{transform:scale(1.35)}
+.dragten .port:not(.ten),.dragnum .port:not(.num),.dragmod .port:not(.mod),.dragrep .port:not(.rep),[class^=drag] .port.out{opacity:.2}
+.go{float:right;margin:3px -4px 0 6px;padding:0 7px;height:19px;line-height:17px;font-size:10px}
+.res{margin:2px 10px 0;padding:4px 5px;overflow:auto;background:var(--bg);border-radius:5px;font:10px/16px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ok);user-select:text;cursor:text}
+.net{position:static;display:block;width:198px;height:80px;margin:4px 10px 0;background:var(--bg);border-radius:5px}.net text{fill:var(--dim);font-size:8px;text-anchor:middle}.net line{stroke:#6fa8ff;stroke-width:.4;opacity:.45}
+.res.bad{color:var(--bad)}.res.none{color:var(--dim)}.res canvas{float:right;margin-left:6px}
+.help{color:var(--dim);font-size:12px;line-height:1.5;margin:6px 0}
+textarea{width:100%;resize:vertical;min-height:140px;user-select:text}
+#bottom{grid-column:1/4;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;min-height:0}
+#bottom>div{padding:10px;min-height:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+#bottom>div+div{border-left:1px solid var(--line)}
+#chart{flex:1;min-height:0;width:100%}
+#status,#check{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#status{color:var(--dim)}
+#out{white-space:pre-wrap;overflow:auto;flex:1;background:var(--bg);border-radius:6px;padding:8px;font:12px/1.5 ui-monospace,monospace;min-height:0;user-select:text}
+.row{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)}.row input[type=text]{flex:1;min-width:0}.row input[type=number]{width:60px}
+.bar{height:8px;background:var(--acc);border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <b>Tensor <i>Blok</i></b>
+  <select id="examples" style="width:120px"><option value="">Exemplos…</option></select>
+  <button id="new">Novo</button>
+  <button id="open">Abrir</button><input type="file" id="file" accept=".json" hidden>
+  <button id="export" title="baixa o desenho dos blocos (.json)">Salvar projeto</button>
+  <button id="undo" title="Desfazer (Ctrl+Z)">↶</button><button id="redo" title="Refazer (Ctrl+Shift+Z)">↷</button>
+  <button id="train" class="main">▶ Treinar</button>
+  <button id="resume" title="continua com os pesos atuais">Continuar</button>
+  <button id="stop" disabled>■ Parar</button>
+  <input id="path" type="text" value="~/modelo.tblk" size="14" title="arquivo dos pesos">
+  <button id="savem">Salvar modelo</button>
+  <button id="loadm">Carregar</button>
+  <button id="safet" title="pesos em .safetensors, para PyTorch/NumPy">Exportar</button>
+  <span id="gpu"></span>
+</header>
+<aside id="palette"></aside>
+<main id="view"><div id="scroll"><div id="canvas"><svg id="wires"></svg></div></div>
+  <div id="tools"><button id="tidy">Organizar</button><button id="fit">Enquadrar</button><button id="zout">−</button><button id="zlabel" title="voltar a 100%">100%</button><button id="zin">+</button></div></main>
+<aside id="props"></aside>
+<section id="bottom">
+  <div>
+    <div id="check">…</div>
+    <canvas id="chart"></canvas>
+    <div class="row"><div id="status" style="flex:1">parado</div><button id="csv">Curva em CSV</button></div>
+  </div>
+  <div>
+    <div class="row">
+      <input type="text" id="prompt" placeholder="Começo do texto / valores (ex: 0.3, -0.5) / dígito 0-9">
+      <button id="gen">Testar</button><button id="map" title="tabelas de 1 ou 2 colunas: o que a rede aprendeu">Mapa</button>
+    </div>
+    <div class="row">
+      tokens <input type="number" id="max" value="200" min="1" max="2000">
+      temp. <input type="number" id="temp" value="0.7" step="0.1" min="0">
+      top-k <input type="number" id="topk" value="20" min="0">
+      top-p <input type="number" id="topp" value="1" step="0.05" min="0" max="1">
+      repetição <input type="number" id="penalidade" value="1" step="0.1" min="1" title="maior que 1 evita repetir">
+    </div>
+    <div id="out">Treine um modelo e teste aqui.</div>
+  </div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const int = (k, label, def, show) => ({k, label, def, show, int: true});
+const real = (k, label, def, show) => ({k, label, def, show, real: true});
+const text = (k, label, show) => ({k, label, def: '', show});
+const pick = (k, label, opts, show) => ({k, label, opts, def: opts[0][0], show});
+const yes = (k, label) => pick(k, label, [['sim','Sim'],['nao','Não']]);
+const ACT = [['relu','ReLU'],['gelu','GELU'],['silu','SiLU'],['leaky','Leaky ReLU'],['tanh','Tanh'],['sigmoide','Sigmoide'],['softmax','Softmax']];
+const mod = n => ({n, mod: true}), rep = n => ({n, rep: true}), kind = o => o.num ? 'num' : o.mod ? 'mod' : o.rep ? 'rep' : 'ten';
+const isText = () => graph.blocks.some(b => b.type === 'dados_texto');
+const file = def => [{...text('arquivo','Arquivo'), def}, pick('existir','Se já existir',[['numerar','Cria novo'],['substituir','Substitui']])];
+const X = ['entrada'], num = n => ({n, num: true}), DATA = ['dados', num('nº de saídas')];
+
+// Catálogo. in/out: nomes das portas de tensor; num() = saída de número. Todo campo numérico também é uma entrada.
+const T = {
+  constante: {n:'Constante', g:'Números', c:'#ffd34d', in:[], out:[num('valor')], f:[real('valor','Valor',128)], h:'Um número para ligar em qualquer entrada amarela: número de passos, dimensão, lote… Um só pode alimentar vários blocos.'},
+  conta: {n:'Conta', g:'Números', c:'#ffd34d', in:[], out:[num('resultado')], f:[pick('op','Operação',[['mais','A + B'],['menos','A − B'],['vezes','A × B'],['dividir','A ÷ B']]), real('a','A',1), real('b','B',1)], h:'Calcula com dois números. Ex.: dimensão × 4.'},
+  dados_texto: {n:'Dados: texto', g:'Dados', c:'#3aa0ff', in:[], out:['tokens', num('vocabulário'), num('contexto')], f:[
+    pick('tokenizador','Tokenizador',[['caractere','Caractere'],['bpe','BPE']]), int('vocabulario','Vocabulário',512, p => p.tokenizador === 'bpe'),
+    int('contexto','Contexto',64), text('arquivo','Arquivo'), {k:'texto', side:1, label:'Ou cole o texto aqui', def:''}],
+    h:'Texto para treinar um modelo de linguagem. Em Arquivo, ponha o caminho de um .txt. Sem arquivo nem texto colado, usa um corpus de exemplo em português.'},
+  dados_tabela: {n:'Dados: tabela', g:'Dados', c:'#3aa0ff', in:[], out:[...DATA, num('nº de colunas')], f:[
+    pick('fonte','Fonte',[['espiral','Espiral'],['luas','Duas luas'],['xor','XOR'],['circulos','Círculos'],['seno','Curva (regressão)'],['csv','Arquivo CSV']]),
+    text('arquivo','Arquivo', p => p.fonte === 'csv'), pick('tarefa','Tarefa',[['classificacao','Classificar'],['regressao','Regressão']], p => p.fonte === 'csv')],
+    h:'No CSV a última coluna é o alvo; as outras são números.'},
+  dados_imagem: {n:'Dados: imagens', g:'Dados', c:'#3aa0ff', in:[], out:['imagem', num('nº de saídas'), num('nº de pixels')], f:[
+    pick('fonte','Fonte',[['digitos','Dígitos 16×16'],['mnist','MNIST']]), text('pasta','Pasta', p => p.fonte === 'mnist')],
+    h:'Para MNIST, a pasta precisa ter train-images-idx3-ubyte e train-labels-idx1-ubyte descompactados.'},
+  embedding: {n:'Embedding', g:'Linguagem', c:'#b07cff', in:['tokens'], out:['vetores','tabela'], f:[int('dim','Dimensão',128)], h:'Transforma cada token em um vetor. Ligue "tabela" na entrada "pesos" do último Linear para compartilhar os pesos.'},
+  posicional: {n:'Posição', g:'Linguagem', c:'#b07cff', in:X, out:['saída'], f:[], h:'Soma um vetor aprendido para cada posição.'},
+  transformer: {n:'Bloco Transformer', g:'Linguagem', c:'#b07cff', in:X, out:['saída'], f:[
+    pick('estilo','Estilo',[['gpt','GPT'],['llama','Llama']]), int('n','Camadas',2), int('cabecas','Cabeças',4), int('mlp','Fator da MLP',4), real('dropout','Dropout',0)],
+    h:'Atenção + MLP com conexões residuais, repetido "Camadas" vezes. GPT: LayerNorm e GELU; use com o bloco Posição. Llama: RMSNorm, SwiGLU e posição rotativa já embutida.'},
+  atencao: {n:'Atenção', g:'Linguagem', c:'#b07cff', in:['consulta','memória (opc.)'], out:['saída'], f:[int('cabecas','Cabeças',4), yes('causal','Causal'), pick('posicao','Posição',[['nenhuma','Nenhuma'],['rope','Rotativa']])],
+    h:'Sem a memória, é auto-atenção. Com a memória, a consulta busca informação na outra sequência (atenção cruzada).'},
+  gru: {n:'GRU (recorrente)', g:'Linguagem', c:'#b07cff', in:['sequência'], out:['sequência','último'], f:[int('oculto','Tamanho',128)], h:'Lê a sequência passo a passo guardando um estado. Mais lento que o Transformer; use contextos curtos.'},
+  rede: {n:'Rede neural', g:'Camadas', c:'#ff9a3d', in:X, out:['resposta'], net:1, f:[{...pick('camadas','Camadas',Array.from({length:10}, (_, i) => [String(i+1), String(i+1)])), def:'3'},
+    ...Array.from({length:10}, (_, i) => int('c'+(i+1), 'Neurônios ' + (i+1) + 'ª', 64, p => i < +p.camadas)), pick('funcao','Ativação',[ACT[1], ACT[0], ...ACT.slice(2)]), pick('final','Resposta',[['sim','Auto'],['nao','Não']])],
+    h:'Uma rede inteira em um bloco: escolha quantas camadas e quantos neurônios em cada uma. Ligue os Dados na entrada e a saída direto no Treinamento.<br><br>A <b>camada de resposta</b> é criada sozinha com o tamanho certo; em Resposta, escolha "Não" para continuar a rede com outros blocos. Imagens são achatadas automaticamente. Texto precisa de um Embedding antes.'},
+  linear: {n:'Linear (densa)', g:'Camadas', c:'#ff9a3d', in:['entrada','pesos (opc.)'], out:['saída'], f:[int('saida','Saídas (0 = auto)',64), yes('bias','Viés')], h:'Camada totalmente conectada. Na última camada use 0 ou ligue "nº de saídas" dos Dados.'},
+  mlp: {n:'MLP (várias densas)', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[int('camadas','Camadas',2), int('largura','Largura',64), pick('funcao','Ativação',ACT)], h:'Várias camadas Linear + ativação em um bloco só.'},
+  swiglu: {n:'SwiGLU', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[int('mlp','Fator',4)], h:'MLP com porta multiplicativa, usada nos LLMs atuais. Mantém o formato.'},
+  ativacao: {n:'Ativação', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[pick('funcao','Função',ACT)]},
+  layernorm: {n:'LayerNorm', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[], h:'Normaliza a última dimensão.'},
+  rmsnorm: {n:'RMSNorm', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[], h:'Como a LayerNorm, sem tirar a média. Mais simples.'},
+  dropout: {n:'Dropout', g:'Camadas', c:'#ff9a3d', in:X, out:['saída'], f:[real('p','Probabilidade',0.1)], h:'Desliga valores ao acaso no treino, contra decoreba.'},
+  conv2d: {n:'Conv2D', g:'Visão', c:'#2fd0c0', in:['imagem'], out:['imagem'], f:[int('filtros','Filtros',16), int('kernel','Kernel (ímpar)',3)]},
+  residual_conv: {n:'Residual (conv)', g:'Visão', c:'#2fd0c0', in:['imagem'], out:['imagem'], f:[int('kernel','Kernel (ímpar)',3)], h:'Duas convoluções somadas com a entrada. Permite redes mais fundas.'},
+  maxpool: {n:'MaxPool 2×2', g:'Visão', c:'#2fd0c0', in:['imagem'], out:['imagem'], f:[]},
+  patches: {n:'Recortes', g:'Visão', c:'#2fd0c0', in:['imagem'], out:['sequência'], f:[int('lado','Lado (px)',4)], h:'Corta a imagem em quadrados e vira uma sequência, para usar com Transformer ou GRU.'},
+  achatar: {n:'Achatar', g:'Visão', c:'#2fd0c0', in:X, out:['vetor'], f:[]},
+  media: {n:'Média global', g:'Visão', c:'#2fd0c0', in:X, out:['vetor'], f:[], h:'Resume uma imagem ou sequência em um vetor.'},
+  somar: {n:'Somar', g:'Estrutura', c:'#9aa7c7', many:1, out:['soma'], f:[], h:'Soma entradas de mesmo formato (conexão residual). Ao ligar uma entrada, aparece outra.'},
+  multiplicar: {n:'Multiplicar', g:'Estrutura', c:'#9aa7c7', many:1, out:['produto'], f:[], h:'Multiplica elemento a elemento (portas).'},
+  concatenar: {n:'Concatenar', g:'Estrutura', c:'#9aa7c7', many:1, out:['junto'], f:[], h:'Junta as features de várias entradas.'},
+  dividir: {n:'Dividir', g:'Estrutura', c:'#9aa7c7', in:X, out:b => Array.from({length: Math.min(8, Math.max(2, check.shapes[b.id]?.length || +b.params.partes || 2))}, (_, i) => 'parte ' + (i+1)), f:[int('partes','Partes',2)], h:'Separa a última dimensão em partes iguais.'},
+  treino: {n:'Treinamento', g:'Treino', c:'#4fd18b', res:1, in:['rede'], out:[mod('modelo'), mod('melhor modelo'), rep('relatório')], f:[
+    real('epocas','Épocas',0), int('passos','Nº de treinos',1000, p => !(+p.epocas > 0)), int('lote','Lote',32), real('lr','Taxa de aprend.',0.003),
+    pick('otimizador','Otimizador',[['adamw','AdamW'],['lion','Lion'],['sgd','SGD']]), pick('agenda','Agenda',[['cosseno','Cosseno'],['constante','Constante']]),
+    int('aquecimento','Aquecimento',50), int('acumular','Acumular lotes',1), real('decaimento','Decaimento',0.01), real('corte','Corte de grad.',1), int('validar','Validar a cada',0), int('semente','Semente',42)],
+    h:'Ligue em "rede" a última camada. A comparação com a resposta certa (perda) é feita aqui dentro: entropia cruzada para classes e texto, erro quadrático para regressão.<br><br><b>modelo</b>: como ficou no fim. <b>melhor modelo</b>: como estava no passo que foi melhor na validação. <b>relatório</b>: perda e acerto de cada passo.<br><br>Se "Épocas" for maior que 0, ela vale no lugar do nº de treinos. Uma época passa por todos os dados uma vez. "Acumular lotes" soma vários lotes antes de atualizar: simula um lote maior sem gastar mais memória de vídeo. "Validar a cada" 0 = automático.'},
+  quantizar: {n:'Quantizar', g:'Depois do treino', c:'#ff7f9f', res:2, in:[mod('modelo')], out:[mod('quantizado')], f:[pick('bits','Precisão',[['8','8 bits'],['4','4 bits'],['16','16 bits']])],
+    h:'Troca os pesos por números inteiros: o arquivo fica 2, 4 ou 8 vezes menor. Ligue o original e o quantizado em um Avaliar para ver quanto se perdeu. Aqui no programa a conta continua em ponto flutuante: muda o tamanho e a precisão, não a velocidade.'},
+  podar: {n:'Podar', g:'Depois do treino', c:'#ff7f9f', res:1, in:[mod('modelo')], out:[mod('podado')], f:[real('porcento','Pesos a zerar (%)',30)], h:'Zera os menores pesos de cada camada. Serve para descobrir quanto da rede faz falta. O arquivo não diminui sozinho.'},
+  avaliar: {n:'Avaliar', g:'Depois do treino', c:'#ff7f9f', res:3, many:mod('modelo'), in:[], out:[], f:[int('lotes','Lotes',8)], h:'Mede perda e acerto com dados que não foram usados no treino. Ligue vários modelos para comparar: todos respondem às mesmas perguntas.'},
+  testar: {n:'Testar', g:'Depois do treino', c:'#ff7f9f', res:5, in:[mod('modelo')], out:[], f:[text('entrada','Entrada'), {...int('tokens','Tokens',100), show:isText}, {...real('temp','Temperatura',0.7), show:isText}, {...int('topk','Top-k',20), show:isText}],
+    h:'Usa o modelo. Texto: escreva o começo da frase. Tabela: os valores separados por vírgula (0.3, -0.5). Imagem: um dígito de 0 a 9.'},
+  salvar_modelo: {n:'Salvar modelo', g:'Depois do treino', c:'#ff7f9f', res:3, in:[mod('modelo')], out:[], f:file('~/modelo.tblk'), h:'Grava em .tblk, que abre aqui em Carregar. Quantizado também funciona e ocupa menos.'},
+  exportar: {n:'Exportar', g:'Depois do treino', c:'#ff7f9f', res:3, in:[mod('modelo')], out:[], f:[pick('formato','Formato',[['safetensors','safetensors'],['c','C (.h)']]), ...file('~/modelo')],
+    h:'<b>safetensors</b>: abre em PyTorch e NumPy. <b>C (.h)</b>: os pesos como vetores, para microcontrolador ou FPGA. A extensão é colocada sozinha.'},
+  salvar_relatorio: {n:'Salvar relatório', g:'Depois do treino', c:'#ff7f9f', res:3, in:[rep('relatório')], out:[], f:file('~/relatorio.csv'), h:'Tabela .csv com perda, validação e acerto de cada passo.'},
+};
+const HEAD = 28, ROW = 25, W = 220;
+
+let graph = {blocks:[], links:[]}, selected = new Set(), check = {shapes:{}, block_params:{}}, zoom = 1, budget = Infinity;
+let run = 0, losses = [], vals = [], before = [], timer, seq = 0, history = [], future = [];
+
+const byId = id => graph.blocks.find(b => b.id === id);
+const insOf = b => {
+  const d = T[b.type];
+  if (!d.many) return d.in;
+  const top = Math.max(-1, ...graph.links.filter(l => l.to === b.id && !l.param).map(l => l.port));
+  return Array.from({length: Math.min(16, Math.max(2, top + 2))}, (_, i) => d.many.mod ? mod('modelo ' + (i+1)) : 'entrada ' + (i+1));
+};
+const outsOf = b => { const o = T[b.type].out; return typeof o === 'function' ? o(b) : o; };
+const fieldsOf = b => T[b.type].f.filter(f => !f.side && (!f.show || f.show(b.params) || graph.links.some(l => l.to === b.id && l.param === f.k)));
+const ioRows = b => Math.max(insOf(b).length, outsOf(b).length);
+const height = b => HEAD + ROW * (ioRows(b) + fieldsOf(b).length) + 8 + (T[b.type].res ? T[b.type].res * 16 + 12 : 0) + (T[b.type].net ? 84 : 0);
+const rowY = i => HEAD + ROW * i + ROW / 2;
+const inPos = (b, l) => [b.x, b.y + rowY(l.param ? ioRows(b) + fieldsOf(b).findIndex(f => f.k === l.param) : l.port)];
+const outPos = (b, i) => [b.x + W, b.y + rowY(i)];
+const isNum = f => f.int || f.real;
+const badField = (f, v) => isNum(f) && !(f.int ? /^\s*\d+\s*$/ : /^\s*-?(\d+([.,]\d*)?|[.,]\d+)(e-?\d+)?\s*$/i).test(v);
+
+async function api(path, body = {}) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+// ---------- validação e histórico ----------
+// uma validação por vez: com arquivos grandes ela demora, e pedidos empilhados travariam a página
+let validating = null, wanted = 0;
+function validate() {
+  wanted++;
+  return validating ||= (async () => {
+    for (let my = 0; my !== wanted;) { my = wanted; await validateOnce(); }
+    validating = null;
+    return check;
+  })();
+}
+async function validateOnce() {
+  const my = ++seq;
+  let c = null;
+  for (const b of graph.blocks) for (const f of fieldsOf(b)) {
+    const wired = graph.links.some(l => l.to === b.id && l.param === f.k);
+    if (!c && !wired && badField(f, b.params[f.k])) c = {ok:false, block:b.id, error:`${T[b.type].n}: "${b.params[f.k]}" não serve em ${f.label}${f.int ? ' (use um número inteiro, sem ponto)' : ''}`};
+  }
+  if (!c) try { c = await api('/api/validate', {graph}); } catch (e) { c = {ok:false, error:e.message}; }
+  if (my !== seq) return;
+  if (c.ok && c.memory > budget) c = {...c, ok:false, error:`precisa de ~${Math.ceil(c.memory/1e6)} MB de vídeo (limite ${Math.round(budget/1e6)} MB): diminua o lote, o contexto ou a largura`};
+  const resize = JSON.stringify(Object.values(check.shapes).map(s => s.length)) !== JSON.stringify(Object.values(c.shapes || {}).map(s => s.length));
+  check = {...c, shapes: c.shapes || {}, block_params: c.block_params || {}};
+  const fmt = n => n.toLocaleString('pt-BR');
+  $('check').innerHTML = check.ok
+    ? `<span style="color:var(--ok)">✔ pronto</span> · ${fmt(check.params)} parâmetros · ~${Math.ceil(check.memory/1e6)} MB de vídeo · ${fmt(check.steps)} treinos ≈ ${check.epochs.toLocaleString('pt-BR',{maximumFractionDigits:1})} épocas`
+    : `<span style="color:var(--bad)">✖ ${esc(check.error)}</span>`;
+  $('check').title = check.error || '';
+  if (resize && !dragging && !document.activeElement.closest('.blk')) draw(); else refresh();
+}
+let lastPush = 0;
+function changed() {
+  const now = JSON.stringify(graph);
+  if (now !== history.at(-1)) {
+    // digitação seguida vira um passo só
+    if (Date.now() - lastPush < 500 && history.length > 1) history.pop();
+    history.push(now); future = [];
+    if (history.length > 100) history.shift();
+    lastPush = Date.now();
+  }
+  try { localStorage.setItem('tensorblok', now); } catch {}
+  undoState(); seq++; clearTimeout(timer); timer = setTimeout(validate, 300);
+}
+function undoState() { $('undo').disabled = history.length < 2; $('redo').disabled = !future.length; }
+function travel(from, to) {
+  if (from === history ? history.length < 2 : !future.length) return;
+  if (from === history) { future.push(history.pop()); graph = JSON.parse(history.at(-1)); }
+  else { history.push(future.pop()); graph = JSON.parse(history.at(-1)); }
+  selected = new Set([...selected].filter(byId)); lastPush = 0;
+  draw(); props(); undoState(); validate();
+  try { localStorage.setItem('tensorblok', history.at(-1)); } catch {}
+}
+$('undo').onclick = () => travel(history); $('redo').onclick = () => travel(future);
+
+// ---------- desenho ----------
+function draw() {
+  const cv = $('canvas');
+  cv.querySelectorAll('.blk').forEach(e => e.remove());
+  for (const b of graph.blocks) {
+    const def = T[b.type], el = document.createElement('div'), ins = insOf(b), outs = outsOf(b);
+    el.className = 'blk'; el.dataset.id = b.id;
+    el.style.cssText = `left:${b.x}px;top:${b.y}px;--c:${def.c}`;
+    let html = `<div class="t">${def.n}${def.res && b.type !== 'treino' ? '<button class="go" title="executar agora com o modelo atual, sem treinar de novo">▶</button>' : ''}<small></small></div>`;
+    const used = l => graph.links.some(k => k.to === b.id && (l.param ? k.param === l.param : !k.param && k.port === l.port)) ? ' full' : '';
+    for (let i = 0; i < ioRows(b); i++) {
+      const o = outs[i];
+      html += '<div class="r">' + (ins[i] ? `<div class="port in ${kind(ins[i])}${used({port:i})}" data-in="${i}"></div><span>${ins[i].n || ins[i]}</span>` : '')
+        + (o ? `<span class="o"><em data-shape="${i}"></em> ${o.n || o}</span><div class="port out ${kind(o)}" data-out="${i}"></div>` : '') + '</div>';
+    }
+    for (const f of fieldsOf(b)) {
+      const v = b.params[f.k], a = `data-k="${f.k}"`, wired = isNum(f) && used({param:f.k});
+      html += '<div class="r">' + (isNum(f) ? `<div class="port in num${wired}" data-param="${f.k}" title="ligue um número aqui; duplo clique cria uma Constante"></div>` : '')
+        + `<label title="${f.label}">${f.label}</label>`
+        + (wired ? '<span class="wired">◄ pelo fio</span>'
+          : f.opts ? `<select ${a}>${f.opts.map(([o,n]) => `<option value="${o}" ${o===v?'selected':''}>${n}</option>`).join('')}</select>`
+          : `<input ${a} class="${isNum(f) ? '' : 'wide'}${badField(f, v) ? ' bad' : ''}" value="${esc(v)}" spellcheck="false">`) + '</div>';
+    }
+    if (def.net) html += '<svg class="net"></svg>';
+    if (def.res) html += `<div class="res" style="height:${def.res * 16 + 8}px"></div>`;
+    el.innerHTML = html;
+    cv.appendChild(el);
+  }
+  refresh(); wires();
+}
+// só o que muda com a validação, sem recriar os campos (mantém o cursor de quem digita)
+function refresh() {
+  for (const el of document.querySelectorAll('.blk')) {
+    const id = el.dataset.id, n = check.block_params[id];
+    el.classList.toggle('sel', selected.has(id));
+    el.classList.toggle('err', check.block === id);
+    el.title = check.block === id ? check.error : '';
+    el.querySelector('small').textContent = n ? n.toLocaleString('pt-BR') + ' p' : '';
+    const outs = outsOf(byId(id));
+    el.querySelectorAll('[data-shape]').forEach(e => e.textContent = kind(outs[e.dataset.shape] || '') !== 'ten' ? '' : (check.shapes[id]?.[e.dataset.shape] || '').replace(/^\w+ (?=\[)/, ''));
+    if (T[byId(id).type].net) el.querySelector('.net').innerHTML = netPicture(byId(id));
+  }
+  showResults();
+}
+// desenho das camadas: entrada, neurônios de cada uma e resposta
+function netPicture(b) {
+  const last = s => +(s || '').match(/\d+/g)?.at(-1) || 0, src = graph.links.find(l => l.to === b.id && !l.param);
+  const shape = src && check.shapes[src.from]?.[src.out || 0] || '', cols = [[shape.includes('×') ? shape.match(/\d+/g).reduce((a, v) => a * v, 1) : last(shape), '#6fa8ff']];
+  for (let i = 1; i <= +b.params.camadas; i++) {
+    const w = graph.links.find(l => l.to === b.id && l.param === 'c' + i), from = w && byId(w.from);
+    cols.push([w ? from?.type === 'constante' ? Math.floor(+from.params.valor) || 0 : 0 : +b.params['c' + i] || 0, '#ff9a3d']);
+  }
+  if (b.params.final !== 'nao') cols.push([last(check.shapes[b.id]?.[0]), '#4fd18b']);
+  const x = i => 14 + i * 170 / Math.max(1, cols.length - 1), dots = n => Math.min(6, Math.max(1, n || 3)), y = (n, j) => 34 + (j - (dots(n) - 1) / 2) * 10.5;
+  let lines = '', marks = '';
+  cols.forEach(([n, color], i) => {
+    for (let j = 0; j < dots(n); j++) {
+      if (cols[i+1]) for (let k = 0; k < dots(cols[i+1][0]); k++) lines += `<line x1="${x(i)}" y1="${y(n, j)}" x2="${x(i+1)}" y2="${y(cols[i+1][0], k)}"/>`;
+      marks += `<circle cx="${x(i)}" cy="${y(n, j)}" r="3.4" fill="${color}"/>`;
+    }
+    marks += `<text x="${x(i)}" y="76">${n || '?'}</text>`;
+  });
+  return lines + marks;
+}
+// resultado de cada bloco; `seen` = marca do último resultado que era de outro projeto
+let results = {}, stamp = 0, seen = -1;
+function showResults() {
+  for (const el of document.querySelectorAll('.res')) {
+    const b = byId(el.closest('.blk').dataset.id), r = stamp > seen && results[b.id]?.type === b.type ? results[b.id] : null;
+    const msg = r ? r.error || r.text : b.type === 'treino' ? 'treine para ter um modelo' : 'roda quando o treino acabar';
+    el.classList.toggle('bad', !!r?.error); el.classList.toggle('none', !r);
+    if (el.firstChild?.nodeValue === msg && !r?.image) continue;
+    el.textContent = msg; el.title = r?.error || '';
+    if (r?.image) { const c = document.createElement('canvas'); el.prepend(c); picture(c, r.image, 64); }
+  }
+}
+function picture(c, {w, h, px}, size) {
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  px.forEach((v, i) => { const g = Math.round(v*255); x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(i%w*size/w, Math.floor(i/w)*size/h, size/w+.5, size/h+.5); });
+}
+const curve = ([x1,y1],[x2,y2]) => { const d = Math.max(40, Math.min(220, Math.abs(x2-x1)/2)); return `M${x1},${y1} C${x1+d},${y1} ${x2-d},${y2} ${x2},${y2}`; };
+function wires(temp, cls) {
+  $('wires').innerHTML = graph.links.map((l, i) => {
+    const a = byId(l.from), b = byId(l.to);
+    if (!a || !b) return '';
+    const d = curve(outPos(a, l.out || 0), inPos(b, l));
+    return `<path class="hit" data-i="${i}" d="${d}"><title>clique para remover</title></path><path class="${l.param ? 'num' : kind(outsOf(a)[l.out || 0] || '')}" d="${d}"/>`;
+  }).join('') + (temp ? `<path class="${cls}" d="${temp}" stroke-dasharray="6"/>` : '');
+}
+function props() {
+  const ids = [...selected], b = ids.length === 1 && byId(ids[0]);
+  let html;
+  if (b) {
+    const def = T[b.type];
+    html = `<h3>${def.n}</h3><p class="help">${def.h || ''}</p>` + def.f.filter(f => f.side).map(f => `<h3>${f.label}</h3><textarea data-k="${f.k}">${esc(b.params[f.k])}</textarea>`).join('');
+  } else html = ids.length ? `<h3>${ids.length} blocos selecionados</h3>` : `<h3>Como usar</h3><p class="help">Arraste de uma saída (direita) até uma entrada (esquerda).</p>
+    <p class="help"><b style="color:var(--ten)">● Azul</b> leva dados da rede.<br><b style="color:var(--num)">● Amarelo</b> leva um número: ligue uma <b>Constante</b> em qualquer configuração, como o nº de treinos. Duplo clique na bolinha amarela já cria uma.<br><b style="color:var(--mod)">● Verde</b> leva um modelo treinado: sai do <b>Treinamento</b> e vai para Quantizar, Avaliar, Salvar…</p>
+    <p class="help">Clique num fio para tirar, ou puxe-o pela ponta da entrada.</p>
+    <p class="help">Shift+clique: vários blocos<br>Ctrl+D: duplicar · Del: excluir<br>Ctrl+Z: desfazer<br>Ctrl+roda: zoom<br>Arrastar o fundo: mover a tela</p>`;
+  if (ids.length) html += '<p class="help"><button id="dup">Duplicar</button> <button id="del">Excluir</button></p>';
+  $('props').innerHTML = html;
+  if (ids.length) { $('dup').onclick = duplicate; $('del').onclick = remove; }
+}
+
+// ---------- edição ----------
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.k;
+  if (!k) return;
+  const b = byId(e.target.closest('.blk')?.dataset.id ?? [...selected][0]);
+  if (!b) return;
+  const rows = () => fieldsOf(b).map(f => f.k).join(), old = rows();
+  b.params[k] = e.target.value;
+  const f = T[b.type].f.find(f => f.k === k);
+  e.target.classList.toggle('bad', badField(f, e.target.value));
+  if (e.target.matches('select') && rows() !== old) {
+    // mudaram os campos do bloco: redesenha sem perder o foco
+    draw();
+    document.querySelector(`[data-id="${b.id}"] [data-k="${k}"]`)?.focus();
+  } else if (T[b.type].net || T[b.type].f[0].k === 'valor') refresh();
+  changed();
+});
+document.addEventListener('change', e => { if (e.target.dataset?.k && e.target.closest('.blk')) setTimeout(() => { if (!document.activeElement.closest('.blk input')) draw(); }); });
+
+const freshId = () => { let i = 1; while (byId('b'+i)) i++; return 'b'+i; };
+const defaults = type => Object.fromEntries(T[type].f.map(f => [f.k, f.def]));
+function place(b) {
+  // desce até não ficar em cima de outro bloco
+  for (let hit = true; hit;) {
+    hit = graph.blocks.find(o => o !== b && Math.abs(o.x - b.x) < W + 10 && b.y < o.y + height(o) + 12 && o.y < b.y + height(b) + 12);
+    if (hit) b.y = hit.y + height(hit) + 14;
+  }
+}
+function link(from, out, to, port, param) {
+  graph.links = graph.links.filter(l => !(l.to === to && (param ? l.param === param : !l.param && l.port === port)));
+  graph.links.push(param ? {from, to, out, param} : {from, to, out, port});
+}
+function add(type, x, y) {
+  const prev = selected.size === 1 && byId([...selected][0]), s = $('scroll');
+  const b = {id: freshId(), type, params: defaults(type), x, y};
+  if (x === undefined) {
+    b.x = prev ? prev.x + W + 45 : Math.round(s.scrollLeft / zoom) + 30;
+    b.y = prev ? prev.y : Math.round(s.scrollTop / zoom) + 30;
+  }
+  graph.blocks.push(b); place(b);
+  // liga sozinho ao bloco selecionado
+  if (prev && x === undefined && insOf(b).length) {
+    const o = outsOf(prev).findIndex(o => kind(o) === kind(insOf(b)[0]));
+    if (o >= 0) link(prev.id, o, b.id, 0);
+  }
+  selected = new Set([b.id]); draw(); props(); changed();
+  document.querySelector(`[data-id="${b.id}"]`).scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function remove() {
+  graph.blocks = graph.blocks.filter(b => !selected.has(b.id));
+  graph.links = graph.links.filter(l => !selected.has(l.from) && !selected.has(l.to));
+  selected.clear(); draw(); props(); changed();
+}
+function duplicate() {
+  const map = new Map();
+  for (const b of graph.blocks.filter(b => selected.has(b.id))) {
+    const c = {...structuredClone(b), id: freshId(), x: b.x + 30, y: b.y + 30};
+    graph.blocks.push(c); map.set(b.id, c.id);
+  }
+  for (const l of [...graph.links]) if (map.has(l.from) && map.has(l.to)) graph.links.push({...l, from: map.get(l.from), to: map.get(l.to)});
+  selected = new Set(map.values()); draw(); props(); changed();
+}
+
+let dragging = false;
+const at = e => { const r = $('canvas').getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
+function drag(move, up) {
+  dragging = true;
+  const end = e => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    dragging = false; up(e);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+function dragWire(b, out) {
+  const type = kind(outsOf(b)[out]), num = type === 'num', cv = $('canvas');
+  cv.className = 'drag' + type;
+  drag(e => wires(curve(outPos(b, out), at(e)), type), e => {
+    cv.className = '';
+    const to = graph.blocks.includes(b) && e.type === 'pointerup' && byId(document.elementFromPoint(e.clientX, e.clientY)?.closest('.blk')?.dataset.id);
+    if (to && to !== b) {
+      const row = Math.floor((at(e)[1] - to.y - HEAD) / ROW), io = ioRows(to);
+      if (num) {
+        const f = fieldsOf(to)[row - io];
+        if (f && isNum(f)) link(b.id, out, to.id, 0, f.k);
+      } else {
+        const fits = [...insOf(to).keys()].filter(i => kind(insOf(to)[i]) === type), busy = i => graph.links.some(l => l.to === to.id && !l.param && l.port === i);
+        const port = fits.includes(row) ? row : fits.find(i => !busy(i)) ?? fits[0];
+        if (port !== undefined) link(b.id, out, to.id, port);
+      }
+    }
+    draw(); changed();
+  });
+}
+$('scroll').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  if (e.target.dataset.i !== undefined) { graph.links.splice(+e.target.dataset.i, 1); draw(); changed(); return; }
+  if (e.target.closest('.go,.res')) return;
+  const el = e.target.closest('.blk');
+  if (!el) {
+    const s = $('scroll'), r = s.getBoundingClientRect();
+    if (e.clientX > r.left + s.clientWidth || e.clientY > r.top + s.clientHeight) return; // barra de rolagem
+    e.preventDefault(); document.activeElement.blur();
+    const [x, y, l, t] = [e.clientX, e.clientY, s.scrollLeft, s.scrollTop];
+    if (selected.size) { selected.clear(); refresh(); props(); }
+    drag(ev => { s.scrollLeft = l - ev.clientX + x; s.scrollTop = t - ev.clientY + y; }, () => {});
+    return;
+  }
+  const b = byId(el.dataset.id), d = e.target.dataset;
+  if (e.target.matches('input,select,option')) {
+    if (!selected.has(b.id)) { selected = new Set([b.id]); refresh(); props(); }
+    return;
+  }
+  e.preventDefault(); document.activeElement.blur();
+  if (d.out !== undefined) return dragWire(b, +d.out);
+  if (d.in !== undefined || d.param) {
+    // puxar o fio pela ponta da entrada
+    const i = graph.links.findIndex(l => l.to === b.id && (d.param ? l.param === d.param : !l.param && l.port === +d.in));
+    if (i >= 0 && byId(graph.links[i].from)) {
+      const [l] = graph.links.splice(i, 1);
+      if (e.detail < 2) return dragWire(byId(l.from), l.out || 0);
+    }
+    return;
+  }
+  if (e.shiftKey) { selected.has(b.id) ? selected.delete(b.id) : selected.add(b.id); refresh(); props(); return; }
+  if (!selected.has(b.id)) { selected = new Set([b.id]); refresh(); props(); }
+  const [sx, sy] = at(e), group = graph.blocks.filter(o => selected.has(o.id)).map(o => [o, o.x, o.y]);
+  let moved = false;
+  drag(ev => {
+    const [x, y] = at(ev);
+    moved = true;
+    for (const [o, ox, oy] of group) {
+      o.x = Math.max(0, Math.round(ox + x - sx)); o.y = Math.max(0, Math.round(oy + y - sy));
+      const n = document.querySelector(`[data-id="${o.id}"]`);
+      if (n) { n.style.left = o.x + 'px'; n.style.top = o.y + 'px'; }
+    }
+    wires();
+  }, () => { if (moved) changed(); });
+});
+$('scroll').addEventListener('click', async e => {
+  if (!e.target.matches('.go')) return;
+  const id = e.target.closest('.blk').dataset.id;
+  clearTimeout(timer);
+  const c = await validate();
+  if (!c.ok) { alert('Corrija antes de executar:\n' + c.error); return; }
+  try { await api('/api/blocks/run', {graph, id}); wasRunning = true; } catch (e) { alert(e.message); }
+});
+$('scroll').addEventListener('dblclick', e => {
+  const k = e.target.dataset.param, b = byId(e.target.closest('.blk')?.dataset.id);
+  if (!k || !b || graph.links.some(l => l.to === b.id && l.param === k)) return;
+  const [, y] = inPos(b, {param: k});
+  const c = {id: freshId(), type: 'constante', params: {valor: b.params[k]}, x: Math.max(0, b.x - W - 45), y: Math.max(0, Math.round(y - 40))};
+  graph.blocks.push(c); place(c); link(c.id, 0, b.id, 0, k);
+  selected = new Set([c.id]); draw(); props(); changed();
+});
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || dragging) return;
+  const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if ((k === 'delete' || k === 'backspace') && selected.size) remove();
+  else if (c && k === 'z') travel(e.shiftKey ? future : history);
+  else if (c && k === 'y') travel(future);
+  else if (c && k === 'd' && selected.size) duplicate();
+  else if (c && k === 'a') { selected = new Set(graph.blocks.map(b => b.id)); refresh(); props(); }
+  else return;
+  e.preventDefault();
+});
+
+// ---------- vista ----------
+function setZoom(z, cx, cy) {
+  const s = $('scroll'), old = zoom;
+  cx ??= s.clientWidth / 2; cy ??= s.clientHeight / 2;
+  zoom = Math.min(2, Math.max(0.25, z));
+  const x = (s.scrollLeft + cx) / old, y = (s.scrollTop + cy) / old;
+  $('canvas').style.transform = `scale(${zoom})`;
+  s.scrollLeft = x * zoom - cx; s.scrollTop = y * zoom - cy;
+  $('zlabel').textContent = Math.round(zoom * 100) + '%';
+}
+$('zin').onclick = () => setZoom(zoom * 1.2); $('zout').onclick = () => setZoom(zoom / 1.2); $('zlabel').onclick = () => setZoom(1);
+$('scroll').addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const r = $('scroll').getBoundingClientRect();
+  setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top);
+}, {passive: false});
+function fit() {
+  if (!graph.blocks.length) return;
+  const s = $('scroll'), bs = graph.blocks;
+  const x0 = Math.min(...bs.map(b => b.x)), y0 = Math.min(...bs.map(b => b.y));
+  const x1 = Math.max(...bs.map(b => b.x + W)), y1 = Math.max(...bs.map(b => b.y + height(b)));
+  setZoom(Math.min(1, s.clientWidth / (x1 - x0 + 50), s.clientHeight / (y1 - y0 + 50)));
+  s.scrollLeft = (x0 - 25) * zoom; s.scrollTop = (y0 - 25) * zoom;
+}
+$('fit').onclick = fit;
+function tidy() {
+  // coluna = distância até a entrada; dobra em faixas para caber na tela
+  const level = new Map(), busy = new Set();
+  const lv = b => {
+    if (level.has(b.id)) return level.get(b.id);
+    if (busy.has(b.id)) return 0;
+    busy.add(b.id);
+    const ups = graph.links.filter(l => l.to === b.id && !l.param).map(l => byId(l.from)).filter(Boolean);
+    const v = ups.length ? Math.max(...ups.map(lv)) + 1 : 0;
+    level.set(b.id, v); return v;
+  };
+  const isValue = b => b.type === 'constante' || b.type === 'conta';
+  graph.blocks.filter(b => !isValue(b)).forEach(lv);
+  // números ficam uma coluna antes de quem os usa
+  const vl = (b, depth = 0) => {
+    if (level.has(b.id)) return level.get(b.id);
+    const users = graph.links.filter(l => l.from === b.id).map(l => byId(l.to)).filter(Boolean);
+    const v = users.length && depth < 20 ? Math.max(0, Math.min(...users.map(u => isValue(u) ? vl(u, depth + 1) : level.get(u.id))) - 1) : 0;
+    level.set(b.id, v); return v;
+  };
+  graph.blocks.filter(isValue).forEach(b => vl(b));
+  const last = Math.max(0, ...level.values()), s = $('scroll');
+  // quantas colunas deixam o conjunto maior na tela
+  let cols = 4, best = 0;
+  for (let c = 3; c <= 12; c++) {
+    let tall = 0;
+    for (let k = 0; k <= last; k += c) {
+      const h = Array.from({length: c}, (_, i) => graph.blocks.filter(b => level.get(b.id) === k + i).reduce((t, b) => t + height(b) + 18, 0));
+      tall += Math.max(...h) + 20;
+    }
+    const z = Math.min(1, s.clientWidth / (Math.min(c, last + 1) * (W + 45) + 30), s.clientHeight / (tall + 30));
+    if (z > best + 0.01) { best = z; cols = c; }
+  }
+  let top = 25;
+  for (let band = 0; band * cols <= last; band++) {
+    let tall = 0;
+    for (let c = 0; c < cols; c++) {
+      let y = top;
+      for (const b of graph.blocks.filter(b => level.get(b.id) === band * cols + c)) { b.x = 25 + c * (W + 45); b.y = y; y += height(b) + 18; }
+      tall = Math.max(tall, y - top);
+    }
+    top += tall + 20;
+  }
+}
+$('tidy').onclick = () => { tidy(); draw(); changed(); fit(); };
+
+// ---------- paleta ----------
+for (const group of ['Números','Dados','Treino','Depois do treino','Linguagem','Camadas','Visão','Estrutura']) {
+  $('palette').insertAdjacentHTML('beforeend', `<h3>${group}</h3>`);
+  for (const [type, def] of Object.entries(T)) if (def.g === group) {
+    const btn = document.createElement('button');
+    btn.className = 'item'; btn.textContent = def.n; btn.title = def.h || ''; btn.style.setProperty('--c', def.c); btn.draggable = true;
+    btn.onclick = () => add(type);
+    btn.ondragstart = e => e.dataTransfer.setData('blk', type);
+    $('palette').appendChild(btn);
+  }
+}
+$('scroll').ondragover = e => e.preventDefault();
+$('scroll').ondrop = e => {
+  e.preventDefault();
+  const type = e.dataTransfer.getData('blk');
+  if (!Object.hasOwn(T, type)) return;
+  const [x, y] = at(e);
+  add(type, Math.max(0, Math.round(x - W/2)), Math.max(0, Math.round(y - 14)));
+};
+
+// ---------- projeto ----------
+// projetos antigos tinham um bloco Saída antes do treino (ou o treino fora dos blocos)
+function upgrade(g) {
+  const old = g.blocks.filter(b => b?.type === 'saida').map(b => String(b.id));
+  if (!old.length) return g;
+  const blocks = g.blocks.filter(b => b?.type !== 'saida');
+  let t = blocks.find(b => b?.type === 'treino');
+  if (!t) {
+    t = {id: 'treino', type: 'treino', params: g.train || {}};
+    while (blocks.some(b => b?.id === t.id)) t.id += '_';
+    blocks.push(t);
+  }
+  const links = (Array.isArray(g.links) ? g.links : []).filter(l => l && !old.includes(String(l.from))).map(l => old.includes(String(l.to)) ? {...l, to: t.id} : l);
+  return {blocks, links, old: true};
+}
+function parseGraph(g) {
+  if (!Array.isArray(g?.blocks)) return null;
+  g = upgrade(g);
+  const blocks = [], ids = new Set();
+  for (const b of g.blocks) {
+    if (!b || !Object.hasOwn(T, b.type) || !/^[\w-]+$/.test(b.id) || ids.has(String(b.id))) return null;
+    ids.add(String(b.id));
+    const p = {...defaults(b.type)};
+    for (const [k, v] of Object.entries(b.params || {})) if (typeof v === 'string' || typeof v === 'number') p[k] = v;
+    blocks.push({id: String(b.id), type: b.type, params: p, x: Math.max(0, +b.x || 0), y: Math.max(0, +b.y || 0)});
+  }
+  const links = (Array.isArray(g.links) ? g.links : []).filter(l => l && ids.has(String(l.from)) && ids.has(String(l.to))).map(l => {
+    const o = {from: String(l.from), to: String(l.to), out: Math.max(0, l.out | 0)}, to = blocks.find(b => b.id === o.to);
+    if (l.param !== undefined && l.param !== null) { if (!T[to.type].f.some(f => f.k === l.param && isNum(f))) return null; o.param = l.param; }
+    else o.port = Math.min(15, Math.max(0, l.port | 0));
+    return o;
+  }).filter(Boolean);
+  const out = {blocks, links};
+  return {graph: out, tidy: g.old || blocks.every(b => b.x === blocks[0].x && b.y === blocks[0].y)};
+}
+function setGraph(g, layout) {
+  const p = parseGraph(g);
+  if (!p) return false;
+  graph = p.graph; selected.clear(); seen = stamp || -1; check = {shapes:{}, block_params:{}};
+  if (p.tidy || layout) tidy();
+  draw(); props(); lastPush = 0; changed();
+  layout || p.tidy ? fit() : (setZoom(1), $('scroll').scrollTo(0, 0));
+  return true;
+}
+const mayDiscard = () => !graph.blocks.length || confirm('Substituir o projeto atual? (Ctrl+Z desfaz)');
+$('new').onclick = () => { if (mayDiscard()) setGraph({blocks:[], links:[]}); };
+$('open').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let g; try { g = JSON.parse(await f.text()); } catch {}
+  if (!setGraph(g)) alert('Este arquivo não é um projeto do Tensor Blok.');
+};
+function download(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('export').onclick = () => download('projeto-tensorblok.json', JSON.stringify(graph, null, 1), 'application/json');
+$('csv').onclick = () => {
+  const v = new Map(vals);
+  download('curva.csv', 'passo,treino,validacao\n' + losses.map(([s, l]) => `${s},${l},${v.get(s) ?? ''}`).join('\n') + '\n', 'text/csv');
+};
+
+// ---------- treino e teste ----------
+async function start(resume) {
+  clearTimeout(timer);
+  const c = await validate();
+  if (!c.ok) { alert('Corrija antes de treinar:\n' + c.error); return; }
+  try { await api('/api/train/start', {graph, resume}); } catch (e) { alert(e.message); }
+}
+$('train').onclick = () => start(false);
+$('resume').onclick = () => start(true);
+$('stop').onclick = () => api('/api/train/stop').catch(() => {});
+const say = async (work, done) => { try { $('status').textContent = done(await work()); } catch (e) { alert(e.message); } };
+$('savem').onclick = () => say(() => api('/api/save', {path: $('path').value}), r => 'salvo em ' + r.path);
+$('safet').onclick = () => say(() => api('/api/export', {path: $('path').value.replace(/\.tblk$/, '') + '.safetensors'}), r => 'exportado em ' + r.path);
+$('loadm').onclick = () => { if (mayDiscard()) say(() => api('/api/load', {path: $('path').value}), r => { setGraph(r.graph); return 'modelo carregado'; }); };
+
+const COLORS = ['#ff9a3d','#3aa0ff','#4fd18b','#b07cff','#ff5d6c','#ffd34d','#2fd0c0','#f08ad0','#9aa7c7','#a3d64f'];
+let tested = false, mapOn = false, sample = '';
+$('gen').onclick = async () => {
+  setMap(false); tested = true;
+  $('gen').disabled = true; $('out').textContent = 'gerando…';
+  try {
+    const body = {prompt: $('prompt').value};
+    for (const k of ['max','temp','topk','topp','penalidade']) body[k] = +$(k).value;
+    const r = await api('/api/generate', body);
+    if (r.texto !== undefined) $('out').textContent = r.texto;
+    else {
+      $('out').innerHTML = (r.imagem ? '<canvas id="img" width="112" height="112" style="float:left;margin-right:12px"></canvas>' : '')
+        + '<div style="overflow:hidden">' + (r.probs ? r.probs.sort((a,b) => b.p-a.p).slice(0,5).map(p => `${esc(p.classe)}: ${(p.p*100).toFixed(1)}%<div class="bar" style="width:${p.p*90}%"></div>`).join('') : `valor previsto: ${r.valor}`) + '</div>';
+      if (r.imagem) picture($('img'), r.imagem, 112);
+    }
+  } catch (e) { $('out').textContent = e.message; }
+  $('gen').disabled = false;
+};
+$('prompt').onkeydown = e => { if (e.key === 'Enter') $('gen').click(); };
+
+function setMap(on) { mapOn = on; $('map').classList.toggle('on', on); }
+async function drawMap() {
+  try {
+    const m = await api('/api/map');
+    if (!mapOn) return;
+    let c = $('mapc');
+    if (!c) { $('out').innerHTML = '<canvas id="mapc"></canvas>'; c = $('mapc'); }
+    const H = $('out').clientHeight - 20, two = m.colunas === 2, w = c.width = two ? H : Math.min(520, $('out').clientWidth - 20), x = c.getContext('2d');
+    c.height = H;
+    const R = m.raio, px = v => (v + R) / (2*R) * w, py = v => H - (v + R) / (2*R) * H, dot = (a, b, color) => { x.fillStyle = color; x.beginPath(); x.arc(a, b, 2.4, 0, 7); x.fill(); };
+    if (two) {
+      const s = w / m.n, zs = m.celulas.map(v => v[1]), lo = Math.min(...zs), hi = Math.max(...zs);
+      m.celulas.forEach(([k, p], i) => {
+        x.fillStyle = m.classes ? COLORS[k % 10] : '#ff9a3d';
+        x.globalAlpha = m.classes ? 0.12 + 0.45 * Math.max(0, (p - 1/m.classes) / (1 - 1/m.classes)) : (p - lo) / (hi - lo || 1);
+        x.fillRect(i % m.n * s, H - (Math.floor(i / m.n) + 1) * s, s + .5, s + .5);
+      });
+      x.globalAlpha = 1;
+      for (const [a, b, k] of m.pontos) dot(px(a), py(b), COLORS[(k ?? 0) % 10]);
+    } else {
+      const ys = [...m.pontos.map(p => p[3] ?? p[2]), ...m.celulas.map(v => m.classes ? v[0] : v[1])].filter(Number.isFinite), lo = Math.min(...ys), hi = Math.max(...ys), sy = v => H - 8 - (v - lo) / (hi - lo || 1) * (H - 16);
+      for (const p of m.pontos) dot(px(p[0]), sy(p[3] ?? p[2]), '#3aa0ff88');
+      x.strokeStyle = '#ff9a3d'; x.lineWidth = 2.5; x.beginPath();
+      m.celulas.forEach((v, i) => x[i ? 'lineTo' : 'moveTo']((i + .5) / m.n * w, sy(m.classes ? v[0] : v[1]))); x.stroke();
+    }
+  } catch (e) { $('out').textContent = 'Mapa: ' + e.message + (check.ok ? '. Ele aparece quando houver um modelo.' : ''); }
+}
+$('map').onclick = () => { setMap(!mapOn); tested = true; if (mapOn) drawMap(); };
+
+function chart() {
+  const c = $('chart'), w = c.width = c.clientWidth, H = c.height = c.clientHeight, x = c.getContext('2d');
+  x.font = '11px system-ui'; x.fillStyle = '#8d99b5';
+  const good = d => d.filter(p => Number.isFinite(p[1]));
+  const sets = [[good(before), '#46527a'], [good(losses), '#ff9a3d'], [good(vals), '#4fd18b']];
+  if (!sets[1][0].length) { x.fillText('a curva da perda aparece aqui', 8, 16); return; }
+  const max = sets.reduce((m, [d]) => d.reduce((m, p) => Math.max(m, p[1]), m), 0) * 1.05 || 1;
+  const n = sets.reduce((m, [d]) => Math.max(m, d.at(-1)?.[0] || 0), 1);
+  const px = s => 34 + (w-40) * s / n, py = v => H-6 - (H-14) * v / max;
+  for (let i = 0; i <= 2; i++) { const v = max*i/2; x.fillStyle = '#8d99b5'; x.fillText(v.toFixed(2), 2, py(v)+3); x.fillStyle = '#243152'; x.fillRect(34, py(v), w-40, 1); }
+  for (const [data, color] of sets) {
+    x.strokeStyle = x.fillStyle = color; x.lineWidth = 1.6; x.beginPath();
+    const skip = Math.max(1, Math.floor(data.length / w));
+    data.forEach(([s, v], i) => { if (i % skip === 0 || i === data.length-1) x[i ? 'lineTo' : 'moveTo'](px(s), py(v)); });
+    x.stroke();
+    if (data.length === 1) { x.beginPath(); x.arc(px(data[0][0]), py(data[0][1]), 3, 0, 7); x.fill(); }
+  }
+  x.fillStyle = '#ff9a3d'; x.fillText('treino', w-90, 12); x.fillStyle = '#4fd18b'; x.fillText('validação', w-52, 12);
+  if (sets[0][0].length) { x.fillStyle = '#7583ad'; x.fillText('treino anterior', w-175, 12); }
+}
+
+let wasRunning = false, offline = false, lastMap = 0;
+async function poll() {
+  try {
+    const s = await api('/api/status', {run, since: losses.length});
+    const fresh = s.run !== run;
+    if (fresh) { run = s.run; before = losses; losses = []; tested = mapOn; sample = ''; }
+    losses = losses.concat(s.losses); vals = s.vals;
+    $('train').disabled = $('resume').disabled = $('loadm').disabled = s.running;
+    $('stop').disabled = !s.running;
+    if (s.running || wasRunning || fresh || offline) {
+      const last = losses.at(-1)?.[1];
+      const acc = s.accuracy != null ? ` · acerto ${(s.accuracy*100).toFixed(1)}%` : '';
+      const left = s.running && s.eta > 1 ? ` · faltam ${s.eta < 90 ? Math.round(s.eta) + ' s' : Math.round(s.eta/60) + ' min'}` : '';
+      $('status').innerHTML = s.error ? `<span style="color:var(--bad)">✖ ${esc(s.error)}</span>`
+        : `${esc(s.message || 'parado')}${s.total ? ` · passo ${s.step}/${s.total}` : ''}${last != null ? ` · perda ${last.toFixed(4)}` : ''}${acc}${left}`;
+      $('status').title = s.error;
+      if (s.sample && s.sample !== sample && !tested) $('out').textContent = `— amostra no passo ${s.step} —\n${s.sample}`;
+      sample = s.sample;
+      chart();
+      if (mapOn && s.step && (Date.now() - lastMap > 1200 || !s.running)) { lastMap = Date.now(); drawMap(); }
+    }
+    if (s.stamp !== stamp || fresh) { stamp = s.stamp; results = s.blocks; showResults(); }
+    wasRunning = s.running; offline = false;
+  } catch { offline = true; $('status').textContent = 'servidor desconectado'; }
+  setTimeout(poll, 600);
+}
+addEventListener('resize', chart);
+
+(async () => {
+  const info = await api('/api/info');
+  budget = info.budget;
+  $('gpu').textContent = info.gpu; $('gpu').title = info.gpu;
+  info.examples.forEach((e, i) => $('examples').add(new Option(e.name, i)));
+  $('examples').onchange = e => { const i = e.target.value; e.target.value = ''; if (i !== '' && mayDiscard()) setGraph(info.examples[i].graph, true); };
+  const saved = localStorage.getItem('tensorblok');
+  let ok = false;
+  if (saved) {
+    let g; try { g = JSON.parse(saved); } catch {}
+    ok = !!g?.blocks?.length && setGraph(g);
+    if (!ok && g?.blocks?.length !== 0) try { localStorage.setItem('tensorblok-antigo', saved); } catch {}
+  }
+  if (!ok) setGraph(info.examples[0].graph, true);
+  chart(); poll();
+})();
+</script>
+</body>
+</html>

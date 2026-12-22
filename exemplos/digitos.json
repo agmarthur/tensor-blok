@@ -1,0 +1,216 @@
+{
+ "blocks": [
+  {
+   "id": "b1",
+   "type": "dados_imagem",
+   "params": {
+    "fonte": "digitos"
+   },
+   "x": 30,
+   "y": 40
+  },
+  {
+   "id": "b2",
+   "type": "conv2d",
+   "params": {
+    "filtros": 16,
+    "kernel": 3
+   },
+   "x": 235,
+   "y": 40
+  },
+  {
+   "id": "b3",
+   "type": "ativacao",
+   "params": {
+    "funcao": "relu"
+   },
+   "x": 440,
+   "y": 40
+  },
+  {
+   "id": "b4",
+   "type": "maxpool",
+   "params": {},
+   "x": 645,
+   "y": 40
+  },
+  {
+   "id": "b5",
+   "type": "conv2d",
+   "params": {
+    "filtros": 32,
+    "kernel": 3
+   },
+   "x": 30,
+   "y": 210
+  },
+  {
+   "id": "b6",
+   "type": "ativacao",
+   "params": {
+    "funcao": "relu"
+   },
+   "x": 235,
+   "y": 210
+  },
+  {
+   "id": "b7",
+   "type": "maxpool",
+   "params": {},
+   "x": 440,
+   "y": 210
+  },
+  {
+   "id": "b8",
+   "type": "achatar",
+   "params": {},
+   "x": 645,
+   "y": 210
+  },
+  {
+   "id": "b9",
+   "type": "linear",
+   "params": {
+    "saida": 64
+   },
+   "x": 30,
+   "y": 380
+  },
+  {
+   "id": "b10",
+   "type": "ativacao",
+   "params": {
+    "funcao": "relu"
+   },
+   "x": 235,
+   "y": 380
+  },
+  {
+   "id": "b11",
+   "type": "linear",
+   "params": {
+    "saida": 0
+   },
+   "x": 440,
+   "y": 380
+  },
+  {
+   "id": "treino",
+   "type": "treino",
+   "params": {
+    "passos": 500,
+    "lote": 64,
+    "lr": 0.003
+   },
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "quant",
+   "type": "quantizar",
+   "params": {
+    "bits": "4"
+   },
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "aval",
+   "type": "avaliar",
+   "params": {},
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": "teste",
+   "type": "testar",
+   "params": {
+    "entrada": "7"
+   },
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "links": [
+  {
+   "from": "b1",
+   "to": "b2",
+   "port": 0
+  },
+  {
+   "from": "b2",
+   "to": "b3",
+   "port": 0
+  },
+  {
+   "from": "b3",
+   "to": "b4",
+   "port": 0
+  },
+  {
+   "from": "b4",
+   "to": "b5",
+   "port": 0
+  },
+  {
+   "from": "b5",
+   "to": "b6",
+   "port": 0
+  },
+  {
+   "from": "b6",
+   "to": "b7",
+   "port": 0
+  },
+  {
+   "from": "b7",
+   "to": "b8",
+   "port": 0
+  },
+  {
+   "from": "b8",
+   "to": "b9",
+   "port": 0
+  },
+  {
+   "from": "b9",
+   "to": "b10",
+   "port": 0
+  },
+  {
+   "from": "b10",
+   "to": "b11",
+   "port": 0
+  },
+  {
+   "from": "b11",
+   "to": "treino",
+   "port": 0
+  },
+  {
+   "from": "treino",
+   "to": "quant",
+   "port": 0,
+   "out": 0
+  },
+  {
+   "from": "treino",
+   "to": "aval",
+   "port": 0,
+   "out": 0
+  },
+  {
+   "from": "quant",
+   "to": "aval",
+   "port": 1,
+   "out": 0
+  },
+  {
+   "from": "quant",
+   "to": "teste",
+   "port": 0,
+   "out": 0
+  }
+ ]
+}
