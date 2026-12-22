@@ -2,6 +2,14 @@
 
 Monte redes neurais e pequenos LLMs ligando blocos, treine e teste na GPU via Vulkan.
 
+![Mini LLM montado em blocos, treinado e gerando texto](imagens/mini-llm.png)
+
+*Um mini LLM de 612 mil parâmetros após 500 passos de treino, com quantização em 4 bits e texto gerado.*
+
+![Rede que classifica a espiral, com o mapa do que ela aprendeu](imagens/espiral.png)
+
+*Classificação da espiral: a curva de treino e, à direita, o mapa do que a rede aprendeu.*
+
 ## Abrir
 
 Precisa de Linux, [Rust](https://rustup.rs) recente e uma GPU com driver Vulkan.
